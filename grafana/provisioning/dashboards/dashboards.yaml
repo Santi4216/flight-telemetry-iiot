@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: flight-telemetry
+    type: file
+    # The JSON file in Git is the source of truth, not edits made in the browser.
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

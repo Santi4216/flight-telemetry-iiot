@@ -25,7 +25,7 @@ class PhaseDetector:
         self._last_time = now
         self._climb_fpm += (climb_fpm - self._climb_fpm) * (1 - math.exp(-elapsed / SMOOTHING_SECONDS))
 
-        if on_ground:
+        if on_ground or airspeed_kt < ROLLING_KT:
             self.phase = self._ground_phase(airspeed_kt)
         elif agl_ft < LOW_HEIGHT_FT:
             self.phase = self._low_phase()

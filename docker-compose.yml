@@ -25,6 +25,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env first}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env first}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-grafana_reader}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -32,6 +33,7 @@ services:
       # Runs only when the data volume is empty. 010_ sorts after the image's
       # own 000_/001_ scripts, which install the extension.
       - ./sql/init.sql:/docker-entrypoint-initdb.d/010_init.sql:ro
+      - ./sql/grafana_reader.sql:/docker-entrypoint-initdb.d/020_grafana_reader.sql:ro
       - ./sql:/sql:ro
     healthcheck:
       # -h 127.0.0.1 matters: during first-time setup PostgreSQL listens only on
@@ -102,6 +104,34 @@ services:
     depends_on:
       ingestor:
         condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-grafana_reader}
+      # View without logging in. Acceptable because the port is loopback-only.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/flight-telemetry.json
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      # Everything Grafana needs is in Git, so it has no data volume.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
 
 volumes:
   mosquitto_data:

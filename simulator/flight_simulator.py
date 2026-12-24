@@ -69,7 +69,7 @@ def _profile_at(t: float) -> dict:
     for (t0, *start), (t1, *end) in pairwise(PROFILE):
         if t <= t1:
             fraction = (t - t0) / (t1 - t0)
-            values = {c: a + (b - a) * fraction for c, a, b in zip(PROFILE_COLUMNS, start, end)}
+            values = {c: a + (b - a) * fraction for c, a, b in zip(PROFILE_COLUMNS, start, end, strict=True)}
             values["vertical_speed_fpm"] = (end[0] - start[0]) / (t1 - t0) * 60
             return values
     raise ValueError(f"t={t} is outside the flight")

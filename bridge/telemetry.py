@@ -16,7 +16,7 @@ def parse_packet(packet: bytes) -> dict[str, float]:
     parts = packet.decode("ascii").strip().split(",")
     if len(parts) != len(FIELDS):
         raise ValueError(f"expected {len(FIELDS)} values, got {len(parts)}")
-    raw = dict(zip(FIELDS, map(float, parts)))
+    raw = dict(zip(FIELDS, map(float, parts), strict=True))
     if not all(map(math.isfinite, raw.values())):
         raise ValueError("packet contains NaN or infinity")
     return raw

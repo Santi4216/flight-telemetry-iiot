@@ -25,6 +25,8 @@ class PhaseDetector:
         self._last_time = now
         self._climb_fpm += (climb_fpm - self._climb_fpm) * (1 - math.exp(-elapsed / SMOOTHING_SECONDS))
 
+        # The speed check also covers a crashed aircraft lying upside down, whose
+        # wheels do not touch the ground, and the seconds while FlightGear loads.
         if on_ground or airspeed_kt < ROLLING_KT:
             self.phase = self._ground_phase(airspeed_kt)
         elif agl_ft < LOW_HEIGHT_FT:
@@ -39,7 +41,7 @@ class PhaseDetector:
         # Rolling fast: a landing if it was flying before, otherwise a takeoff.
         return "TAKEOFF" if self.phase in (None, "TAKEOFF") else "LANDING"
 
-    def _low_phase(self) -> str:
+    def _low_phase(self) -> str | None:
         if self._climb_fpm < -LOW_CLIMB_FPM:
             return "LANDING"
         # A CLIMB or CRUISE that crosses a hill is not a new takeoff.

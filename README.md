@@ -153,4 +153,4 @@ tests/        unit tests and the CI pipeline check
 
 ---
 
-I'm [David Santiago García](https://github.com/Santi4216), a Mechatronics Engineering student interested in aviation data and industrial IoT.
+I'm [David Santiago García Suárez](https://github.com/Santi4216), a Mechatronics Engineering student interested in aviation data and industrial IoT.

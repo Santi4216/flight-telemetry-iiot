@@ -53,12 +53,20 @@ ATTITUDE_RULES = (
     Rule("PITCH_LOW", "pitch_deg", caution=None, critical=-10, hysteresis=1, mode="low"),
 )
 
-# Engine limits depend on the engine. A320 = CFM56-5B4 per its type-certificate
-# data sheet: N1 5200 rpm, EGT 950 C at takeoff and 915 C maximum continuous.
-ENGINE_RULES = {
+# Limits that depend on the aircraft.
+AIRCRAFT_RULES = {
+    # CFM56-5B4 type-certificate data sheet: N1 5200 rpm, EGT 950 C at takeoff
+    # and 915 C maximum continuous.
     "A320": (
         Rule("EGT_OVERTEMP", "egt_c", caution=915, critical=950, hysteresis=10),
         Rule("N1_OVERSPEED", "engine_rpm", caution=None, critical=5200, hysteresis=50),
+    ),
+    # Lycoming O-320-D2J: 2700 rpm. Never-exceed speed (Vne): 158 KIAS.
+    # No EGT rule: on this piston engine EGT is used to adjust the fuel mixture,
+    # so this project sets no alert limit for it.
+    "C172P": (
+        Rule("ENGINE_OVERSPEED", "engine_rpm", caution=None, critical=2700, hysteresis=25),
+        Rule("VNE_EXCEEDED", "airspeed_kt", caution=None, critical=158, hysteresis=3),
     ),
 }
 
@@ -100,7 +108,7 @@ class ExceedanceDetector:
         self._last_time[flight_id] = time
 
         changed = []
-        rules = ATTITUDE_RULES + ENGINE_RULES.get(sample["aircraft_type"], ())
+        rules = ATTITUDE_RULES + AIRCRAFT_RULES.get(sample["aircraft_type"], ())
         for rule in rules:
             value = sample[rule.parameter]
             if value is None:

@@ -66,6 +66,30 @@ services:
       timeout: 3s
       retries: 10
 
+  bridge:
+    build: ./bridge
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC: aircraft/telemetry
+      # Inside the container it must listen on all interfaces; the port mapping
+      # below is what limits access to this machine.
+      UDP_HOST: 0.0.0.0
+      UDP_PORT: 5500
+      AIRCRAFT_ID: FG-C172P-01
+      AIRCRAFT_TYPE: C172P
+    ports:
+      - "127.0.0.1:5500:5500/udp"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 15)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   simulator:
     build: ./simulator
     # In a profile, so `docker compose up` does not start it.

@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+  FlightGear "generic protocol": which properties to send, and in what order.
+  One UDP packet = one comma-separated line. The order must match FIELDS in
+  bridge/telemetry.py. Units are FlightGear's own; the bridge converts them.
+-->
+<PropertyList>
+  <generic>
+    <output>
+      <line_separator>newline</line_separator>
+      <var_separator>,</var_separator>
+
+      <chunk><name>altitude_ft</name>   <node>/position/altitude-ft</node>                <type>double</type><format>%.1f</format></chunk>
+      <chunk><name>agl_ft</name>        <node>/position/altitude-agl-ft</node>            <type>double</type><format>%.1f</format></chunk>
+      <chunk><name>airspeed_kt</name>   <node>/velocities/airspeed-kt</node>              <type>double</type><format>%.2f</format></chunk>
+      <chunk><name>climb_fps</name>     <node>/velocities/vertical-speed-fps</node>       <type>double</type><format>%.3f</format></chunk>
+      <chunk><name>heading_deg</name>   <node>/orientation/heading-deg</node>             <type>double</type><format>%.2f</format></chunk>
+      <chunk><name>pitch_deg</name>     <node>/orientation/pitch-deg</node>               <type>double</type><format>%.2f</format></chunk>
+      <chunk><name>roll_deg</name>      <node>/orientation/roll-deg</node>                <type>double</type><format>%.2f</format></chunk>
+      <!-- The C172P model has two selectable engines; "active-engine" is the one in use. -->
+      <chunk><name>rpm</name>           <node>/engines/active-engine/rpm</node>           <type>double</type><format>%.1f</format></chunk>
+      <chunk><name>egt_degf</name>      <node>/engines/active-engine/egt-degf</node>      <type>double</type><format>%.1f</format></chunk>
+      <chunk><name>fuel_gph</name>      <node>/engines/active-engine/fuel-flow-gph</node> <type>double</type><format>%.3f</format></chunk>
+      <!-- Main wheel touching the ground. -->
+      <chunk><name>on_ground</name>     <node>/gear/gear[1]/wow</node>                    <type>bool</type><format>%d</format></chunk>
+      <chunk><name>paused</name>        <node>/sim/freeze/master</node>                   <type>bool</type><format>%d</format></chunk>
+    </output>
+  </generic>
+</PropertyList>

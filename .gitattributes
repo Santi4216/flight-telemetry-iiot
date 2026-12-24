@@ -1,0 +1,2 @@
+# Force LF everywhere: files edited on Windows are mounted into Linux containers.
+* text=auto eol=lf

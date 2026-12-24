@@ -1,0 +1,84 @@
+name: flight-telemetry-iiot
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.1.2-alpine
+    restart: unless-stopped
+    ports:
+      # Loopback only: the broker has no authentication yet, so it must not be
+      # reachable from the LAN. The ESP32 step will add a password first.
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    healthcheck:
+      # QoS 1 makes the command wait for the broker's acknowledgement.
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-t", "healthcheck", "-m", "ping", "-q", "1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  timescaledb:
+    image: timescale/timescaledb:2.32.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      # Runs only when the data volume is empty. 010_ sorts after the image's
+      # own 000_/001_ scripts, which install the extension.
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/010_init.sql:ro
+      - ./sql:/sql:ro
+    healthcheck:
+      # -h 127.0.0.1 matters: during first-time setup PostgreSQL listens only on
+      # its Unix socket, so a TCP check stays red until init.sql has finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ingestor:
+    build: ./ingestor
+    # The ingestor exits on any lost connection and relies on this to restart it.
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC: aircraft/telemetry
+      DB_HOST: timescaledb
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+    healthcheck:
+      # The main loop touches this file about once per second once subscribed.
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 15)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  simulator:
+    build: ./simulator
+    # In a profile, so `docker compose up` does not start it.
+    # Run one flight with: docker compose run --rm simulator
+    profiles: ["simulator"]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC: aircraft/telemetry
+    depends_on:
+      ingestor:
+        condition: service_healthy
+
+volumes:
+  mosquitto_data:
+  timescale_data:

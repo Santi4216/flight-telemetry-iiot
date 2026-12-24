@@ -153,4 +153,4 @@ tests/        unit tests and the CI pipeline check
 
 ---
 
-Built by [Santiago](https://github.com/Santi4216), Mechatronics Engineering student. MQTT · Python · PostgreSQL/TimescaleDB · Docker · Grafana · GitHub Actions
+I'm [David Santiago García](https://github.com/Santi4216), a Mechatronics Engineering student interested in aviation data and industrial IoT.

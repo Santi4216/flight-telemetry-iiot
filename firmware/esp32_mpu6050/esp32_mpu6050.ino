@@ -5,6 +5,8 @@
 // library publishes at QoS 0 only, and this pipeline relies on QoS 1.
 //
 // Wiring (3.3 V): VCC-3V3, GND-GND, SDA-GPIO21, SCL-GPIO22.
+// Mounting: chip facing up, X arrow towards the nose (Y then points left).
+// Signs match the database: roll > 0 is right wing down, pitch > 0 is nose up.
 
 #include <WiFi.h>
 #include <Wire.h>
@@ -74,9 +76,10 @@ void calibrateGyro() {
 // A Kalman filter can replace this function without touching the rest.
 void updateAttitude(const Motion &m, float dt) {
   float accelRoll = atan2f(m.ay, m.az) * RAD_TO_DEG;
-  float accelPitch = atan2f(-m.ax, sqrtf(m.ay * m.ay + m.az * m.az)) * RAD_TO_DEG;
+  float accelPitch = atan2f(m.ax, sqrtf(m.ay * m.ay + m.az * m.az)) * RAD_TO_DEG;
   roll = GYRO_WEIGHT * (roll + (m.gx - gyroBiasX) * dt) + (1 - GYRO_WEIGHT) * accelRoll;
-  pitch = GYRO_WEIGHT * (pitch + (m.gy - gyroBiasY) * dt) + (1 - GYRO_WEIGHT) * accelPitch;
+  // With Y pointing left, a positive gyro Y rate lowers the nose: subtract it.
+  pitch = GYRO_WEIGHT * (pitch - (m.gy - gyroBiasY) * dt) + (1 - GYRO_WEIGHT) * accelPitch;
 }
 
 void publishAttitude() {

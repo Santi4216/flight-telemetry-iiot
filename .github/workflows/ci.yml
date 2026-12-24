@@ -37,7 +37,14 @@ jobs:
           docker compose stop ingestor
           docker compose run --rm --no-deps simulator --speed 0
           docker compose start ingestor
-          sleep 15
+      - name: Wait for the queued samples (up to 60 s)
+        run: |
+          for attempt in $(seq 30); do
+            rows=$(docker compose exec -T timescaledb psql -U flight -d flight_telemetry -tAc "SELECT count(*) FROM telemetry")
+            echo "attempt $attempt: $rows rows"
+            if [ "$rows" = "2220" ]; then break; fi
+            sleep 2
+          done
       - name: Check that nothing was lost
         run: docker compose exec -T timescaledb psql -U flight -d flight_telemetry -f - < tests/check_pipeline.sql
       - name: Run the analytical queries
